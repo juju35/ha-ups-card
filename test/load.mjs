@@ -110,7 +110,7 @@ export const load = () => {
   vm.createContext(sandbox);
   return vm.runInContext(
     `${source}
-    ({ STRINGS, SOURCES, STATES, STATE_CLASS, esc, lang, intlLocale, seconds, fmtDuration, fmtValue, parseDate, parseStatus, statusOnBattery, outagesOf, resolve, findDevice,
+    ({ STRINGS, BASE_STYLE, FULL_STYLE, MINI_STYLE, SOURCES, STATES, STATE_CLASS, esc, lang, intlLocale, seconds, fmtDuration, fmtValue, parseDate, parseStatus, statusOnBattery, outagesOf, resolve, findDevice,
        upsSvg, cleanConfig, UpsCard: customElements.get("ups-card"), UpsMiniCard: customElements.get("ups-mini-card"),
        UpsCardEditor: customElements.get("ups-card-editor"), UpsMiniCardEditor: customElements.get("ups-mini-card-editor"), window, document })`,
     sandbox,

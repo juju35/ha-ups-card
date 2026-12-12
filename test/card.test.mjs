@@ -397,6 +397,43 @@ test("every clickable element can be reached and used from the keyboard", () => 
   }
 });
 
+test("the editor sets its schema and labels again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...uc.STRINGS.fr };
+  for (const k of Object.keys(fr)) uc.STRINGS.fr[k] = uc.STRINGS.en[k];
+  try {
+    const ed = new uc.UpsCardEditor();
+    const config = { type: "custom:ups-card", language: "fr" };
+    const hass = makeHass();
+    ed.setConfig(config);
+    ed.hass = hass;
+    const form = ed._form;
+    const [schema, label] = [form.schema, form.computeLabel];
+    assert.equal(label({ name: "language" }), uc.STRINGS.en.language);
+    Object.assign(uc.STRINGS.fr, fr);
+    // The redraw the translations loader asks for once the file is in.
+    ed.setConfig(config);
+    assert.notEqual(form.schema, schema);
+    assert.notEqual(form.computeLabel, label);
+    assert.ok(JSON.stringify(form.schema).includes(JSON.stringify(fr.lang_auto)));
+    assert.equal(form.computeLabel({ name: "language" }), fr.language);
+  } finally {
+    Object.assign(uc.STRINGS.fr, fr);
+  }
+});
+
+test("charter: no filled button, tiles and alerts with a 10 px radius", () => {
+  const css = uc.BASE_STYLE + uc.FULL_STYLE + uc.MINI_STYLE;
+  for (const [, sel, body] of css.matchAll(/([^{}]*(?:button|\.zoom|\.btn)[^{}]*)\{([^}]*)\}/g)) {
+    // The mini card's detail button and the frosted buttons on the illustrated banner keep their face (ha-* charter).
+    if (/:hover|\.banner|\.zoom/.test(sel)) continue;
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.match(bg[1].trim(), /^(none|transparent)$/, `${sel.trim()} is filled: ${bg[1]}`);
+  }
+  assert.match(css, /\.tile \{[^}]*border-radius: 10px/);
+  assert.match(css, /\.alert \{[^}]*border-radius: 10px/);
+});
+
 test("the editors keep the YAML minimal and list the UPS devices", () => {
   assert.deepEqual(JSON.parse(JSON.stringify(uc.cleanConfig({ type: "custom:ups-card", device: "eaton", show_title: true, history_days: 30, entities: { status: "" }, title: "" }, { show_title: true, history_days: 30 }))), {
     type: "custom:ups-card",

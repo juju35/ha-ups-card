@@ -96,7 +96,6 @@ export class UpsEditorBase extends HTMLElement {
     const toggles = this.constructor.toggles;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => this._label(s.name);
       this._form.computeHelper = (s) => (s.name === "zoom" ? t(this._hass, this._config, "zoom_helper") : s.name === "device" ? t(this._hass, this._config, "device_helper") : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
@@ -115,9 +114,12 @@ export class UpsEditorBase extends HTMLElement {
       this._dataDeps = dataDeps;
       this._form.data = data;
     }
-    const deps = [lang(h, this._config), h.entities, h.devices];
+    // A translated text stands for the language's translations: its file may load after a first render in English
+    // (scripts/i18n-split.mjs), and the schema (translated choices) and the labels are set again then.
+    const deps = [lang(h, this._config), t(h, this._config, "lang_auto"), h.entities, h.devices];
     if (!sameDeps(this._schemaDeps, deps)) {
       this._schemaDeps = deps;
+      this._form.computeLabel = (s) => this._label(s.name);
       this._form.schema = this._schema();
     }
   }

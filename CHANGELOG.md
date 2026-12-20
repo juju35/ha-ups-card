@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.9 - 2026-12-20
+
+### Maintenance
+- Tests: the card's clock is frozen in the test sandbox too, so that a slow run no longer shifts the time on battery shown ("4 min 2 sec" instead of "4 min").
+
 ## 1.1.8 - 2026-12-12
 
 ### Fixes

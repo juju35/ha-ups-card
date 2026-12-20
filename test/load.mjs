@@ -78,6 +78,8 @@ export const load = () => {
     HTMLElement,
     CustomEvent,
     Intl,
+    // The host's Date, so that a test freezing Date.now() freezes the card's clock too (a context has its own).
+    Date,
     console: { info() {}, warn() {} },
     customElements: { get: (t) => registry.get(t), define: (t, c) => registry.set(t, c) },
     document: {

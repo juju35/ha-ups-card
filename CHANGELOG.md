@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.10 - 2026-12-21
+
+### Fixes
+- Battery date: the fixed `2001/09/25` that APC Back-UPS units report as NUT `battery.date` (read-only, never updated) is ignored, so the card falls back to the battery manufacturing date (`battery.mfr.date`, writable with `upsrw`) instead of showing a battery from 2001 long overdue for replacement (#36).
+
 ## 1.1.9 - 2026-12-20
 
 ### Maintenance

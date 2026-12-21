@@ -300,7 +300,7 @@ The state comes from the raw NUT status (`OL`, `OB`, `LB`, `CHRG`, `OVER`, `BYPA
 
 The power is the UPS's real power sensor (NUT `ups.realpower`), else the load times the nominal power (NUT `ups.realpower.nominal`, apcupsd nominal output power), shown with "≈"; the same goes for the apparent power (NUT `ups.power`, else the load times NUT `ups.power.nominal` or apcupsd nominal apparent power). When there is no real power at all, the hero line shows the apparent power. The load turns orange at 75 % and red at 90 % (with a **High load** alert). The battery charge turns orange at 50 % and red under the low threshold.
 
-The battery installation date is `battery_replaced`, else the UPS's battery date (NUT `battery.date`, apcupsd `BATTDATE`), else its battery manufacturing date. The replacement date is `battery_life` years later: orange (and an alert) within 90 days of it, red once passed. A UPS reporting that its battery needs replacing (`RB`, `REPLACEBATT`) gets a red alert whatever the date.
+The battery installation date is `battery_replaced`, else the UPS's battery date (NUT `battery.date`, apcupsd `BATTDATE`), else its battery manufacturing date. APC Back-UPS units report a fixed, read-only `battery.date` of `2001/09/25`: the card ignores it and uses `battery.mfr.date` (which `upsrw` can set). The replacement date is `battery_life` years later: orange (and an alert) within 90 days of it, red once passed. A UPS reporting that its battery needs replacing (`RB`, `REPLACEBATT`) gets a red alert whatever the date.
 
 ### Outage history
 

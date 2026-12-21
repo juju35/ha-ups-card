@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { ICONS } from "./icons.js";
 import { DEFAULTS, DEFAULT_COLLAPSED, SOURCES } from "./sources.js";
-import { addYears, clampInt, esc, fmtDate, fmtDateTime, fmtDuration, fmtNum, fmtValue, intlLocale, num, parseDate, seconds, svgIcon, t, valid } from "./helpers.js";
+import { APC_PLACEHOLDER_DATE, addYears, clampInt, esc, fmtDate, fmtDateTime, fmtDuration, fmtNum, fmtValue, intlLocale, num, parseDate, seconds, svgIcon, t, valid } from "./helpers.js";
 import { STATE_CLASS, isOnBattery, outagesOf, parseStatus, statusOnBattery } from "./ups-state.js";
 import { findDevice, resolve } from "./registry-based-resolution.js";
 import { PICTURE_STYLE, upsSvg } from "./drawn-ups.js";
@@ -347,7 +347,8 @@ export class UpsBase extends HTMLElement {
   }
 
   // { replaced, due, cls, id }: the date the battery was put in (option, the UPS's battery date, else its
-  // manufacturing date) and when it should be replaced (`battery_life` years later).
+  // manufacturing date) and when it should be replaced (`battery_life` years later). APC units (NUT usbhid-ups)
+  // report a fixed, read-only battery.date of 2001/09/25: that placeholder counts as no date.
   _batteryDate(dev) {
     const c = this._config;
     const e = dev.entities;
@@ -357,7 +358,7 @@ export class UpsBase extends HTMLElement {
       for (const k of ["battery_date", "battery_mfr_date"]) {
         const s = this._s(e[k]);
         const d = valid(s) ? parseDate(s.state) : null;
-        if (d !== null) {
+        if (d !== null && d !== APC_PLACEHOLDER_DATE) {
           replaced = d;
           id = e[k];
           break;

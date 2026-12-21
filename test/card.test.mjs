@@ -495,6 +495,19 @@ test("battery_replaced overrides the UPS battery date", () => {
   assert.match(h, new RegExp(`Battery installed</span></div><div class="v">[A-Z][a-z]{2} \\d{1,2}, ${year}`));
 });
 
+test("APC's placeholder battery date (2001/09/25) is skipped for the manufacturing date", () => {
+  const id = "sensor.onduleur_bureau_date_batterie";
+  const mfr = "sensor.onduleur_bureau_date_fabrication_batterie";
+  const reg = { ...entities, [mfr]: { entity_id: mfr, device_id: "eaton", platform: "nut", translation_key: "battery_mfr_date" } };
+  const st = withOverrides({ [id]: { state: "2001/09/25" } });
+  st[mfr] = { ...st[id], entity_id: mfr, state: "2023/03/15" };
+  const h = html(newCard({}, makeHass(st, { entities: reg })));
+  assert.match(h, /Battery installed<\/span><\/div><div class="v">Mar 15, 2023/);
+  assert.doesNotMatch(h, /2001/);
+  const alone = html(newCard({}, makeHass(withOverrides({ [id]: { state: "2001/09/25" } }))));
+  assert.doesNotMatch(alone, /Battery installed|2001/, "no date rather than the placeholder");
+});
+
 test("folding: a press in the card does not fold; leaving the page brings the defaults and the compact view back", () => {
   const card = newCard({ collapsed: ["battery"] });
   card.connectedCallback();

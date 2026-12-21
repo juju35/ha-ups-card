@@ -105,6 +105,9 @@ export const parseDate = (raw) => {
   return date.getUTCMonth() === Number(mo) - 1 && date.getUTCDate() === Number(d) ? ms : null;
 };
 
+// The battery date APC firmwares report and never update (NUT battery.date on Back-UPS models).
+export const APC_PLACEHOLDER_DATE = Date.UTC(2001, 8, 25);
+
 export const addYears = (ms, years) => {
   const d = new Date(ms);
   d.setUTCFullYear(d.getUTCFullYear() + years);

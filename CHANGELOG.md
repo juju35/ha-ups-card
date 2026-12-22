@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - 2026-12-22
+
+### Features
+- The illustrated header moves from a bare technical room to an office on a stormy day: rain and a storm at the window, a lamp the UPS keeps lit, a plant, the computer on its table. The UPS keeps its drawing and all its animations; the lightning flashes while it runs on battery, the lamp goes out when it is off.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 1.1.10 - 2026-12-21
 
 ### Fixes

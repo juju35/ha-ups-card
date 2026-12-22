@@ -9,6 +9,7 @@ import "./helpers.js";
 import "./ups-state.js";
 import "./registry-based-resolution.js";
 import "./drawn-ups.js";
+import "./scene.js";
 import "./illustrated-header.js";
 import "./styles.js";
 import "./cards.js";

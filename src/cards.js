@@ -7,7 +7,8 @@ import { APC_PLACEHOLDER_DATE, addYears, clampInt, esc, fmtDate, fmtDateTime, fm
 import { STATE_CLASS, isOnBattery, outagesOf, parseStatus, statusOnBattery } from "./ups-state.js";
 import { findDevice, resolve } from "./registry-based-resolution.js";
 import { PICTURE_STYLE, upsSvg } from "./drawn-ups.js";
-import { BANNER_STYLE, isNight, upsScene } from "./illustrated-header.js";
+import { BANNER_STYLE, isNight } from "./illustrated-header.js";
+import { fitScene, upsScene } from "./scene.js";
 import { BASE_STYLE, CHARGING_WINDOW_MS, FOCUS_SELECTOR, FULL_STYLE, HISTORY_REFRESH_MS, MINI_STYLE, focusKey, holdUnderPress, keepsFocus, morph, sameDeps, watchOutside } from "./styles.js";
 
 export let _ucUid = 0;
@@ -158,6 +159,7 @@ export class UpsBase extends HTMLElement {
       }
       if (cut || out) t.classList.replace("below", "dotonly");
     }
+    fitScene(this.shadowRoot, ".titles :is(.name, .sub, .chip)", 0.44);
   }
 
   _t(key, vars) {
@@ -506,7 +508,7 @@ export class UpsBase extends HTMLElement {
     const name = this._config.title || dev.name;
     return `
       <div class="banner${isNight(this._hass, this._config) ? " night" : ""}">
-        ${upsScene(this._uid, st.key, b.v)}
+        ${upsScene(this._uid, st.key, b.v, isNight(this._hass, this._config))}
         <div class="head">
           ${this._logo(dev, cls, ICONS.ups_mdi)}
           <div class="titles"><div class="tstack">

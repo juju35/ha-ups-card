@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automaticky",
   zoom: "Tlačítko detailu",
   zoom_helper: "Tlačítko vpravo nahoře, které přepíná minikartu na úplnou kartu a zpět",
+  animations: "Animace",
   illustration: "Animovaná ilustrace",
   illustration_theme: "Motiv ilustrace",
   theme_auto: "Automaticky (podle motivu)",

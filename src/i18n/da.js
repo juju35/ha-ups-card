@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automatisk",
   zoom: "Detaljeknap",
   zoom_helper: "Knap øverst til højre, der skifter minikortet til det fulde kort og tilbage",
+  animations: "Animationer",
   illustration: "Animeret illustration",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatisk (følger temaet)",

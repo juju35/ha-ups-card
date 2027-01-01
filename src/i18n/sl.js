@@ -90,6 +90,7 @@ export default {
   lang_auto: "Samodejno",
   zoom: "Gumb za podrobnosti",
   zoom_helper: "Gumb zgoraj desno, ki preklopi mini kartico na polno kartico in nazaj",
+  animations: "Animacije",
   illustration: "Animirana ilustracija",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Samodejno (sledi temi)",

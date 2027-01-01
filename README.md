@@ -164,6 +164,7 @@ language: fr
 | `show_subtitle` | both | `true` | Show the subtitle: the brand and model (compact mini card with the illustration: the runtime on battery, else the charge) |
 | `show_alerts` | both | `true` | Show the alerts (the mini card shows the most important one) |
 | `illustration` | both | `true` | Illustrated header: the UPS drawn big in an office, animated by its state, with the state (and the runtime left on battery, else the charge) under the title. `false`: classic header with the status chip and the UPS beside the battery |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | Day or night picture of the illustrated header: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `low_runtime` | both | `10` | Runtime left, in minutes, under which the runtime turns red and a UPS on battery reads **Low battery** (orange under twice this value) |
 | `zoom` | mini | `true` | Detail button at the top right of the mini card: it shows the full card's content (with the same options, so `show_power`, `collapsed`, `history_days`… can be set on the mini card too, in YAML or in its visual editor) and switches back; a click outside the card also brings the compact view back. `false` removes the button |

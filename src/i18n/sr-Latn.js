@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automatski",
   zoom: "Dugme za detalje",
   zoom_helper: "Dugme gore desno koje prebacuje mini karticu na punu karticu i nazad",
+  animations: "Animacije",
   illustration: "Animirana ilustracija",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Automatski (prati temu)",

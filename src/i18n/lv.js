@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automātiski",
   zoom: "Detaļu poga",
   zoom_helper: "Poga augšējā labajā stūrī, kas pārslēdz mini karti uz pilno karti un atpakaļ",
+  animations: "Animācijas",
   illustration: "Animēta ilustrācija",
   illustration_theme: "Ilustrācijas motīvs",
   theme_auto: "Automātiski (atbilstoši tēmai)",

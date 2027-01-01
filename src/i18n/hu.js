@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automatikus",
   zoom: "Részletek gomb",
   zoom_helper: "Jobb felső gomb, amely a mini kártyát a teljes kártyára váltja és vissza",
+  animations: "Animációk",
   illustration: "Animált illusztráció",
   illustration_theme: "Az illusztráció témája",
   theme_auto: "Automatikus (a témát követi)",

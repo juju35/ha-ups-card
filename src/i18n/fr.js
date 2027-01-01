@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automatique",
   zoom: "Bouton détail",
   zoom_helper: "Bouton en haut à droite qui bascule la mini-carte vers la carte complète et inversement",
+  animations: "Animations",
   illustration: "Illustration animée",
   illustration_theme: "Thème de l’illustration",
   theme_auto: "Automatique (suit le thème)",

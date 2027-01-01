@@ -40,6 +40,7 @@ export class UpsEditorBase extends HTMLElement {
       ["show_subtitle", true],
       ["show_alerts", true],
       ["illustration", true],
+      ["animations", true],
     ];
   }
 

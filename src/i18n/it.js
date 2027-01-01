@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automatica",
   zoom: "Pulsante dettaglio",
   zoom_helper: "Pulsante in alto a destra che passa dalla mini scheda alla scheda completa e viceversa",
+  animations: "Animazioni",
   illustration: "Illustrazione animata",
   illustration_theme: "Tema dell’illustrazione",
   theme_auto: "Automatico (segue il tema)",

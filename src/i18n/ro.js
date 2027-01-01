@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automat",
   zoom: "Buton detalii",
   zoom_helper: "Buton din dreapta sus care comută mini cardul la cardul complet și înapoi",
+  animations: "Animații",
   illustration: "Ilustrație animată",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

@@ -90,6 +90,7 @@ export default {
   lang_auto: "Автоматично",
   zoom: "Кнопка деталей",
   zoom_helper: "Кнопка вгорі праворуч, що перемикає міні-картку на повну й назад",
+  animations: "Анімації",
   illustration: "Анімована ілюстрація",
   illustration_theme: "Тема ілюстрації",
   theme_auto: "Автоматично (за темою)",

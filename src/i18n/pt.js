@@ -90,6 +90,7 @@ export default {
   lang_auto: "Automático",
   zoom: "Botão de detalhe",
   zoom_helper: "Botão no canto superior direito que alterna o mini cartão para o cartão completo e vice-versa",
+  animations: "Animações",
   illustration: "Ilustração animada",
   illustration_theme: "Tema da ilustração",
   theme_auto: "Automático (segue o tema)",

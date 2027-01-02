@@ -69,22 +69,54 @@ export const STATE_CLASS = {
 for (const k of STATES) STATE_CLASS[k] ??= "idle";
 export const isOnBattery = (key) => key === "on_battery" || key === "low_battery";
 
-// Outages from a status history: points [{ state, t }] in time order (t in ms), `battery(state)` telling the ones on
-// battery. Returns [{ start, end, duration }] newest first, `end` null for one still going on at `now`. Outages
-// shorter than `minSeconds` are left out (a self-test switching to battery for a few seconds, say).
-export const outagesOf = (points, battery, now, minSeconds = 0) => {
-  const out = [];
-  let start = null;
+// A status that says the link with the UPS is lost, unlike a shutdown or words the card does not know.
+export const statusSilent = (raw) => ["unavailable", "unknown", ""].includes(raw) || (parseStatus(raw).key === "offline" && !parseStatus(raw).flags.has("off"));
+
+// The mains as an independent sensor tells it (`mains_entity`): true when it is gone. « on » is the mains there, but for
+// a sensor of a problem.
+export const mainsGone = (problem) => (raw) => (raw === "on" ? problem : raw === "off" ? !problem : null);
+
+// The stretches of a history told apart (#48): on battery, and without the link. What is not seen is not counted:
+// - on battery again after a silence, it never stopped; back on the mains, it stopped at the latest then: its time is counted
+//   up to the silence (`open`: its end is unknown), `back` telling when the mains was seen;
+// - found on battery after a silence, its start is unknown (`start` null), its time counted from there.
+// Returns { battery, lost }, each [{ start, end, duration }] newest first, `end` null for one still going on.
+export const stretchesOf = (points, battery, silent, now) => {
+  const out = { battery: [], lost: [] };
+  let on = null;
+  let lost = null;
+  const close = (list, x, end) => x && list.push({ ...x, end, duration: ((end ?? now) - (x.start ?? x.from)) / 1000 });
   for (const p of points) {
     if (!Number.isFinite(p.t)) continue;
+    if (silent(p.state)) {
+      lost ??= { start: p.t };
+      continue;
+    }
     const b = battery(p.state);
+    const gap = lost;
+    close(out.lost, lost, p.t);
+    lost = null;
     if (b === null) continue;
-    if (b && start === null) start = p.t;
-    else if (!b && start !== null) {
-      out.push({ start, end: p.t, duration: (p.t - start) / 1000 });
-      start = null;
+    if (b && !on) on = gap ? { start: null, from: p.t } : { start: p.t };
+    else if (!b && on) {
+      close(out.battery, gap ? { ...on, open: true, back: p.t } : { ...on, back: p.t }, gap ? gap.start : p.t);
+      on = null;
     }
   }
-  if (start !== null) out.push({ start, end: null, duration: (now - start) / 1000 });
-  return out.filter((o) => o.end === null || o.duration >= minSeconds).reverse();
+  close(out.lost, lost, null);
+  // Silent still: on battery when last heard, nothing tells it goes on.
+  if (on) close(out.battery, lost ? { ...on, open: true } : on, lost ? lost.start : null);
+  return { battery: out.battery.reverse(), lost: out.lost.reverse() };
+};
+
+// The rows of the history, newest first: the outages the mains sensor confirms, the stretches on battery it does not (all of
+// them without it), and the silences of a minute or more (Home Assistant restarting makes shorter ones).
+export const historyRows = ({ battery, lost }, confirmed = []) => {
+  const from = (x) => x.start ?? x.from;
+  const meets = (a, b) => from(a) < (b.end ?? Number.POSITIVE_INFINITY) && from(b) < (a.end ?? Number.POSITIVE_INFINITY);
+  return [
+    ...confirmed.map((x) => ({ ...x, kind: "outage" })),
+    ...battery.filter((x) => !confirmed.some((o) => meets(x, o))).map((x) => ({ ...x, kind: "battery" })),
+    ...lost.filter((x) => x.duration >= 60).map((x) => ({ ...x, kind: "lost" })),
+  ].sort((a, b) => from(b) - from(a));
 };

@@ -173,7 +173,8 @@ language: fr
 | `show_outages` | both | `true` | Outage history section |
 | `collapsed` | both | `[]` | Sections folded by default, among `power`, `battery` and `outages`. Click a section title (or Tab to it and press Enter or Space) to fold or unfold it |
 | `history_days` | both | `30` | Days of history read for the outages (1 to 365, within what the Recorder keeps: 10 days by default) |
-| `max_outages` | both | `5` | Number of latest outages listed |
+| `max_outages` | both | `5` | Number of latest lines of the history listed |
+| `mains_entity` | both | — | A `binary_sensor` that watches the mains by itself (a plug or a relay that is not on the UPS): `on` when the mains is there (the other way round for one of class `problem`). It confirms the outages, see [Outage history](#outage-history) |
 | `battery_life` | both | `4` | Years after which the battery should be replaced, counted from its installation date |
 | `battery_replaced` | both | — | Date the battery was installed (`YYYY-MM-DD`), when the UPS does not report it or after you replaced it |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `pl`, `sr`, `sr-Latn`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
@@ -308,7 +309,22 @@ The battery installation date is `battery_replaced`, else the UPS's battery date
 
 ### Outage history
 
-The card reads the history of the status entity (`history/history_during_period`, the last `history_days` days, states only) when it is shown, again when the status changes and every 15 minutes, and counts the stretches on battery — an overload or a forced shutdown on battery included, a calibration or a battery test left out, a lost communication in the middle of an outage not splitting it: their number, the total time on battery, the longest one and the latest `max_outages` ones with their start and duration; an outage going on is listed first with **ongoing**. The history only goes back as far as the Recorder keeps it (`purge_keep_days`, 10 days by default). The mini card reads it only in its detailed view.
+The card reads the history of the status entity (`history/history_during_period`, the last `history_days` days, states only) when it is shown, again when the status changes and every 15 minutes, and counts the stretches on battery — an overload or a forced shutdown on battery included, a calibration or a battery test left out, their number, the total time on battery, the longest one and the latest `max_outages` lines with their start and duration; one going on is listed first with **ongoing**. The history only goes back as far as the Recorder keeps it (`purge_keep_days`, 10 days by default). The mini card reads it only in its detailed view.
+
+Three things are told apart, each on a line of its own:
+
+| Line | When |
+|---|---|
+| **Confirmed outage** | The sensor of `mains_entity` says the mains is gone, whatever the UPS says |
+| **On battery** | The UPS says so, and no sensor of the mains confirms it (all of them without `mains_entity`) |
+| **No communication** | The link with the UPS is lost for a minute or more. Never counted as an outage |
+
+What is not seen is not counted. The link lost and back on the mains is no outage. Lost on battery and back on the mains, the time on battery stops where the link was lost, with its *end unknown*; back on battery, it goes on. Found on battery after a silence, its *start is unknown*. With `mains_entity`, the number of outages and the longest one are the confirmed ones.
+
+```yaml
+type: custom:ups-card
+mains_entity: binary_sensor.mains
+```
 
 ## Development
 

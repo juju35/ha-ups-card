@@ -97,7 +97,7 @@ export class UpsEditorBase extends HTMLElement {
     const toggles = this.constructor.toggles;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeHelper = (s) => (s.name === "zoom" ? t(this._hass, this._config, "zoom_helper") : s.name === "device" ? t(this._hass, this._config, "device_helper") : undefined);
+      this._form.computeHelper = (s) => (s.name === "zoom" ? t(this._hass, this._config, "zoom_helper") : s.name === "device" ? t(this._hass, this._config, "device_helper") : s.name === "mains_entity" ? t(this._hass, this._config, "mains_entity_helper") : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         this._config = cleanConfig(ev.detail.value, { ...Object.fromEntries(toggles), ...this.constructor.defaults });
@@ -157,6 +157,7 @@ export class UpsCardEditor extends UpsEditorBase {
       },
       number("history_days", 1, 365, tr("unit_days")),
       number("max_outages", 1, 50),
+      { name: "mains_entity", selector: { entity: { domain: ["binary_sensor", "input_boolean"] } } },
       number("low_runtime", 1, 240, "min"),
       number("battery_life", 1, 15, tr("unit_years")),
       { name: "battery_replaced", selector: { date: {} } },

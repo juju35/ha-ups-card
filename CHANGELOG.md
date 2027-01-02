@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2027-01-02
 
 ### Features
 - **Outage history**: confirmed outages, stretches on battery and losses of communication are told apart. A lost link is never counted as an outage: back on battery after it, the start is *unknown*; back on the mains, the time on battery stops where the link was lost (#48).

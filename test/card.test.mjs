@@ -49,6 +49,7 @@ const newCard = (config = {}, hass = makeHass(), Card = uc.UpsCard) => {
   card.hass = hass;
   return card;
 };
+const json = (v) => JSON.parse(JSON.stringify(v));
 const html = (card) => card.shadowRoot.innerHTML;
 const click = (card, dataset, extra = []) => {
   const el = { dataset };
@@ -178,11 +179,10 @@ test("outages are the stretches on battery of the status history, newest first, 
     { state: "OB", t: 100e3 },
     { state: "OB LB", t: 120e3 },
   ];
-  assert.deepEqual(JSON.parse(JSON.stringify(uc.outagesOf(pts, battery, 160e3))), [
+  assert.deepEqual(json(uc.stretchesOf(pts, battery, () => false, 160e3).battery), [
     { start: 100e3, end: null, duration: 60 },
-    { start: 10e3, end: 40e3, duration: 30 },
+    { start: 10e3, back: 40e3, end: 40e3, duration: 30 },
   ]);
-  assert.equal(uc.outagesOf(pts, battery, 160e3, 31).length, 1, "short outages left out");
 });
 
 test("the outage history reads every status on battery, overload and forced shutdown included, and nothing else", () => {
@@ -190,9 +190,47 @@ test("the outage history reads every status on battery, overload and forced shut
   for (const s of ["OB DISCHRG", "OB DISCHRG LB", "FSD OB LB", "OB OVER", "ONBATT", "ONBATT LOWBATT SHUTTING DOWN", "On Battery, Battery Discharging"]) assert.equal(b(s), true, s);
   for (const s of ["OL", "OL CHRG", "OL OVER", "OL BYPASS", "ONLINE", "OB CAL", "OB TEST", "OL CAL", "charging"]) assert.equal(b(s), false, s);
   for (const s of ["COMMLOST", "unavailable", "unknown", "", "OFF", "SHUTTING DOWN"]) assert.equal(b(s), null, s);
-  // A forced shutdown and a lost communication in the middle of an outage do not split it.
+  // A forced shutdown does not split it; once the link is lost, its time is no longer counted.
   const pts = ["OL", "OB DISCHRG", "OB DISCHRG LB", "FSD OB LB", "COMMLOST", "OL CHRG"].map((state, i) => ({ state, t: i * 60e3 }));
-  assert.deepEqual(JSON.parse(JSON.stringify(uc.outagesOf(pts, b, 600e3))), [{ start: 60e3, end: 300e3, duration: 240 }]);
+  assert.deepEqual(json(uc.stretchesOf(pts, b, uc.statusSilent, 600e3)), {
+    battery: [{ start: 60e3, open: true, back: 300e3, end: 240e3, duration: 180 }],
+    lost: [{ start: 240e3, end: 300e3, duration: 60 }],
+  });
+});
+
+test("a lost link is never an outage, and what was not seen stays unknown (#48)", () => {
+  const read = (...states) => json(uc.stretchesOf(states.map((state, i) => ({ state, t: i * 120e3 })), uc.statusOnBattery, uc.statusSilent, states.length * 120e3));
+  const lost = [{ start: 120e3, end: 240e3, duration: 120 }];
+  assert.deepEqual(read("OL", "unavailable", "OL"), { battery: [], lost });
+  assert.deepEqual(read("OL", "COMMLOST", "OB", "OL"), { battery: [{ start: null, from: 240e3, back: 360e3, end: 360e3, duration: 120 }], lost });
+  assert.deepEqual(read("OB", "unavailable", "OB", "OL"), { battery: [{ start: 0, back: 360e3, end: 360e3, duration: 360 }], lost }, "on battery on both sides: one stretch");
+  // On battery when last heard: not said to go on.
+  assert.deepEqual(read("OL", "OB", "unavailable"), { battery: [{ start: 120e3, open: true, end: 240e3, duration: 120 }], lost: [{ start: 240e3, end: null, duration: 120 }] });
+  // The output off and an unknown word are no silence.
+  assert.deepEqual(read("OL", "OFF", "WHAT", "OL"), { battery: [], lost: [] });
+});
+
+test("a sensor of the mains confirms the outages; short silences are left out (#48)", () => {
+  const at = (start, end, more = {}) => ({ start: start * 1e3, end: end === null ? null : end * 1e3, duration: (end ?? 999) - start, ...more });
+  const rows = uc.historyRows({ battery: [at(500, 520), at(100, 200)], lost: [at(300, 420), at(700, 730)] }, [at(95, 205), at(800, null)]);
+  assert.deepEqual(json(rows.map((r) => [r.kind, r.start / 1e3])), [["outage", 800], ["battery", 500], ["lost", 300], ["outage", 95]]);
+  assert.deepEqual([uc.mainsGone(false)("on"), uc.mainsGone(false)("off"), uc.mainsGone(true)("on"), uc.mainsGone(false)("unavailable")], [false, true, true, null]);
+});
+
+test("the three kinds on the card, each with its words (#48)", async () => {
+  const now = Date.now() / 1000;
+  const hass = makeHass();
+  const id = newCard({}, makeHass())._historySource(newCard({}, makeHass())._dev).id;
+  hass.states = { ...hass.states, "binary_sensor.mains": { entity_id: "binary_sensor.mains", state: "on", attributes: {}, last_changed: "2026-01-01T00:00:00Z" } };
+  hass.callWS = async (m) => ({
+    [id]: [["OL", 9000], ["OB", 8000], ["OL", 7800], ["unavailable", 6000], ["OB", 5000], ["OL", 4900]].map(([s, ago]) => ({ s, lu: now - ago })),
+    ...(m.entity_ids.includes("binary_sensor.mains") ? { "binary_sensor.mains": [["on", 9000], ["off", 8001], ["on", 7799]].map(([s, ago]) => ({ s, lu: now - ago })) } : {}),
+  });
+  const card = newCard({ mains_entity: "binary_sensor.mains" }, hass);
+  await flush();
+  const kinds = [...html(card).matchAll(/class="outage clickable( \w+)[^>]*data-entity="([^"]*)"[\s\S]*?<b>([^<]*)<\/b> ([^<]*)</g)].map((m) => [m[1].trim(), m[2] === id ? "ups" : m[2], m[3], m[4]]);
+  assert.deepEqual(kinds.map((k) => k.slice(0, 3)), [["idle", "ups", "On battery"], ["lost", "ups", "No communication"], ["crit", "binary_sensor.mains", "Confirmed outage"]]);
+  assert.equal(kinds[0][3], "start unknown");
 });
 
 test("the full card shows the state, battery, runtime, load, sections and the outage history", async () => {

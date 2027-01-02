@@ -4,7 +4,7 @@
 import { ICONS } from "./icons.js";
 import { DEFAULTS, DEFAULT_COLLAPSED, SOURCES } from "./sources.js";
 import { APC_PLACEHOLDER_DATE, addYears, clampInt, esc, fmtDate, fmtDateTime, fmtDuration, fmtNum, fmtValue, intlLocale, num, parseDate, seconds, svgIcon, t, valid } from "./helpers.js";
-import { STATE_CLASS, isOnBattery, outagesOf, parseStatus, statusOnBattery } from "./ups-state.js";
+import { STATE_CLASS, historyRows, isOnBattery, mainsGone, parseStatus, statusOnBattery, statusSilent, stretchesOf } from "./ups-state.js";
 import { findDevice, resolve } from "./registry-based-resolution.js";
 import { PICTURE_STYLE, upsSvg } from "./drawn-ups.js";
 import { BANNER_STYLE, isNight } from "./illustrated-header.js";
@@ -299,7 +299,7 @@ export class UpsBase extends HTMLElement {
       const tob = seconds(this._s(e.time_on_battery));
       const ongoing = this._history?.outages?.[0];
       if (tob) since = Date.now() - tob * 1000;
-      else if (ongoing && ongoing.end === null) since = ongoing.start;
+      else if (ongoing && ongoing.end === null && ongoing.start !== null) since = ongoing.start;
     }
     return { key, flags, onBattery, entity, since: Number.isFinite(since) ? since : null, text: this._t(`state_${key}`) };
   }
@@ -311,7 +311,7 @@ export class UpsBase extends HTMLElement {
     const t = valid(back) ? Date.parse(back.state) : Number.NaN;
     if (Number.isFinite(t)) return t;
     const outages = this._history?.outages;
-    if (outages) return outages[0]?.end ?? null;
+    if (outages) return outages[0]?.back ?? null;
     return Number.isFinite(statusChanged) ? statusChanged : null;
   }
 
@@ -416,9 +416,16 @@ export class UpsBase extends HTMLElement {
   // Entity whose history tells the outages, and how one of its states reads (true: on battery, null: unknown).
   _historySource(dev) {
     const e = dev.entities;
-    if (e.status || e.status_display) return { id: e.status || e.status_display, battery: statusOnBattery };
-    if (e.online) return { id: e.online, battery: (s) => (s === "on" ? false : s === "off" ? true : null) };
+    if (e.status || e.status_display) return { id: e.status || e.status_display, battery: statusOnBattery, silent: statusSilent };
+    if (e.online) return { id: e.online, battery: (s) => (s === "on" ? false : s === "off" ? true : null), silent: (s) => s !== "on" && s !== "off" };
     return null;
+  }
+
+  // The sensor that watches the mains by itself (`mains_entity`), which confirms an outage.
+  _mains() {
+    const id = this._config.mains_entity;
+    const s = typeof id === "string" ? this._s(id) : null;
+    return s ? { id, gone: mainsGone(s.attributes?.device_class === "problem"), changed: s.last_changed } : null;
   }
 
   _wantsHistory() {
@@ -432,20 +439,21 @@ export class UpsBase extends HTMLElement {
     if (!src) return;
     const days = this._opt("history_days");
     const st = this._s(src.id);
-    const key = `${src.id}|${days}|${st?.last_changed ?? ""}`;
+    const mains = this._mains();
+    const key = `${src.id}|${days}|${st?.last_changed ?? ""}|${mains ? `${mains.id}|${mains.changed}` : ""}`;
     const h = this._history;
     if (h && h.key === key && (h.loading || Date.now() - h.at < HISTORY_REFRESH_MS)) return;
     if (h?.loading && h.key === key) return;
     const end = Date.now();
     const start = end - days * 86400e3;
-    const ticket = { key, loading: true, at: end, outages: h?.outages ?? null, error: false };
+    const ticket = { key, loading: true, at: end, outages: h?.outages ?? null, rows: h?.rows, mains: h?.mains, error: false };
     this._history = ticket;
     Promise.resolve(
       this._hass.callWS({
         type: "history/history_during_period",
         start_time: new Date(start).toISOString(),
         end_time: new Date(end).toISOString(),
-        entity_ids: [src.id],
+        entity_ids: mains ? [src.id, mains.id] : [src.id],
         minimal_response: true,
         no_attributes: true,
         significant_changes_only: false,
@@ -453,10 +461,12 @@ export class UpsBase extends HTMLElement {
     )
       .then((res) => {
         if (this._history !== ticket) return;
-        const list = Array.isArray(res?.[src.id]) ? res[src.id] : [];
         // Compressed states ({ s, lu } in seconds) or full ones ({ state, last_changed }).
-        const points = list.map((p) => ({ state: p.s ?? p.state, t: p.lu !== undefined ? p.lu * 1000 : Date.parse(p.last_changed ?? p.last_updated) }));
-        this._history = { key, loading: false, at: Date.now(), outages: outagesOf(points, src.battery, Date.now(), 0), error: false };
+        const points = (id) => (Array.isArray(res?.[id]) ? res[id] : []).map((p) => ({ state: p.s ?? p.state, t: p.lu !== undefined ? p.lu * 1000 : Date.parse(p.last_changed ?? p.last_updated) }));
+        const now = Date.now();
+        const seen = stretchesOf(points(src.id), src.battery, src.silent, now);
+        const confirmed = mains ? stretchesOf(points(mains.id), mains.gone, (s) => mains.gone(s) === null, now).battery : [];
+        this._history = { key, loading: false, at: now, outages: seen.battery, rows: historyRows(seen, confirmed), mains: !!mains, error: false };
         this._update();
       })
       .catch(() => {
@@ -733,17 +743,22 @@ export class UpsCard extends UpsBase {
     const days = this._opt("history_days");
     const h = this._history;
     const outages = h?.outages;
+    // With a sensor of the mains, an outage is one it confirms; without it, every stretch on battery.
+    const rows = h?.rows || [];
+    const told = h?.mains ? rows.filter((r) => r.kind === "outage") : outages || [];
+    const silent = rows.filter((r) => r.kind === "lost").reduce((a, o) => a + o.duration, 0);
     const tiles = [];
     let body = "";
     if (src) {
       if (outages) {
         const total = outages.reduce((a, o) => a + o.duration, 0);
-        const longest = outages.reduce((a, o) => Math.max(a, o.duration), 0);
+        const longest = told.reduce((a, o) => Math.max(a, o.duration), 0);
         tiles.push(
-          this._tile(src.id, ICONS.history, this._t("outages_n_days", { days }), esc(fmtNum(outages.length, 0, L))),
+          this._tile(src.id, ICONS.history, this._t("outages_n_days", { days }), esc(fmtNum(told.length, 0, L))),
           this._tile(src.id, ICONS.clock, this._t("time_on_battery"), esc(outages.length ? fmtDuration(total, L) : "—")),
-          this._tile(src.id, ICONS.clock, this._t("longest"), esc(outages.length ? fmtDuration(longest, L) : "—")),
+          this._tile(src.id, ICONS.clock, this._t("longest"), esc(told.length ? fmtDuration(longest, L) : "—")),
         );
+        if (silent) tiles.push(this._tile(src.id, ICONS.history, this._t("kind_lost"), esc(fmtDuration(silent, L))));
       }
     }
     const transfers = num(this._s(e.transfers));
@@ -754,10 +769,10 @@ export class UpsCard extends UpsBase {
     if (src) {
       if (!h || (h.loading && !outages)) body += `<div class="msg">${esc(this._t("history_loading"))}</div>`;
       else if (h.error && !outages) body += `<div class="msg">${esc(this._t("history_error"))}</div>`;
-      else if (outages && !outages.length) body += `<div class="msg">${esc(this._t("no_outage", { days }))}</div>`;
-      else if (outages) body += this._outageList(src.id, outages.slice(0, this._opt("max_outages")));
+      else if (outages && !rows.length) body += `<div class="msg">${esc(this._t("no_outage", { days }))}</div>`;
+      else if (outages) body += this._outageList(src.id, rows.slice(0, this._opt("max_outages")));
     }
-    const count = outages ? `<span class="count">(${fmtNum(outages.length, 0, L)})</span>` : "";
+    const count = outages ? `<span class="count">(${fmtNum(told.length, 0, L)})</span>` : "";
     return this._section("outages", ICONS.history, this._t("section_outages"), body, count);
   }
 
@@ -766,8 +781,12 @@ export class UpsCard extends UpsBase {
     const tz = this._hass.locale?.time_zone === "server" ? this._hass.config?.time_zone : undefined;
     const rows = outages.map((o) => {
       const ongoing = o.end === null;
-      const dur = ongoing ? `${fmtDuration(o.duration, L)} · ${this._t("ongoing")}` : fmtDuration(o.duration, L);
-      return `<div class="outage clickable${ongoing ? " ongoing warn" : " idle"}" role="button" tabindex="0" data-entity="${esc(id)}">${svgIcon(ICONS.bolt)}<span class="when">${esc(fmtDateTime(o.start, L, tz))}</span><span class="dur">${esc(dur)}</span></div>`;
+      const time = fmtDuration(o.duration, L);
+      const dur = ongoing ? `${time} · ${this._t("ongoing")}` : o.open ? `${time} · ${this._t("end_unknown")}` : o.start === null ? this._t("until", { time: fmtDateTime(o.end, L, tz) }) : time;
+      const cls = o.kind === "lost" ? " lost" : ongoing ? " ongoing warn" : o.kind === "outage" ? " crit" : " idle";
+      const when = o.start === null ? this._t("start_unknown") : fmtDateTime(o.start, L, tz);
+      const entity = o.kind === "outage" ? this._config.mains_entity : id;
+      return `<div class="outage clickable${cls}" role="button" tabindex="0" data-entity="${esc(entity)}">${svgIcon(o.kind === "lost" ? ICONS.history : ICONS.bolt)}<span class="when"><b>${esc(this._t(`kind_${o.kind}`))}</b> ${esc(when)}</span><span class="dur">${esc(dur)}</span></div>`;
     });
     return `<div class="outages">${rows.join("")}</div>`;
   }

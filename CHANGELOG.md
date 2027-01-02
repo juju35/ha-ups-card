@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Outage history**: confirmed outages, stretches on battery and losses of communication are told apart. A lost link is never counted as an outage: back on battery after it, the start is *unknown*; back on the mains, the time on battery stops where the link was lost (#48).
+- **`mains_entity`**: a sensor that watches the mains by itself confirms the outages, in YAML and in the visual editor (#48).
+
 ## 1.3.1 - 2027-01-02
 
 ### Fixes

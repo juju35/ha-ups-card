@@ -108,7 +108,9 @@ export const FULL_STYLE = `
             padding: 5px 8px; border-radius: 8px; }
   .outage:nth-child(odd) { background: color-mix(in srgb, var(--secondary-background-color, rgba(127,127,127,.08)) 70%, transparent); }
   .outage .icon { width: 16px; height: 16px; color: var(--c, var(--secondary-text-color)); }
-  .outage .when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .outage .when b { font-weight: 500; }
+  .outage.lost { color: var(--secondary-text-color); }
+  .outage .when { min-width: 0; line-height: 1.35; }
   .outage .dur { font-weight: 500; white-space: nowrap; }
   .outage.ongoing .dur { color: color-mix(in srgb, var(--uc-warn) 50%, var(--primary-text-color)); }
   .msg { font-size: 12px; color: var(--secondary-text-color); padding: 4px 2px; }

@@ -468,10 +468,10 @@ export class UpsBase extends HTMLElement {
 
   // ---- Parts -------------------------------------------------------------
 
-  _logo(dev, cls, path = ICONS.ups) {
+  _logo(dev, cls) {
     const src = SOURCES[dev.source];
     const badge = src ? `<img class="logo" src="${src.logo}" alt="${esc(src.name)}">` : "";
-    const icon = svgIcon(path, "type");
+    const icon = svgIcon(ICONS.ups, "type");
     return src
       ? `<a class="type-icon ${cls}" href="${src.site}" target="_blank" rel="noopener noreferrer" title="${esc(src.name)}">${icon}${badge}</a>`
       : `<span class="type-icon ${cls}">${icon}</span>`;
@@ -521,7 +521,7 @@ export class UpsBase extends HTMLElement {
       <div class="banner${isNight(this._hass, this._config) ? " night" : ""}">
         ${upsScene(this._uid, st.key, b.v, isNight(this._hass, this._config))}
         <div class="head">
-          ${this._logo(dev, cls, ICONS.ups_mdi)}
+          ${this._logo(dev, cls)}
           <div class="titles"><div class="tstack">
             <div class="trow"><div class="name" title="${esc(model ? `${name} · ${model}` : name)}">${esc(name)}</div>${pill}</div>
             ${sub}
